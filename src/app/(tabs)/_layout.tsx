@@ -1,36 +1,21 @@
-import { Ionicons } from '@expo/vector-icons'
-import { Tabs } from 'expo-router'
+import { Icon, Label, NativeTabs } from 'expo-router/unstable-native-tabs'
 
 export default function TabsLayout() {
   return (
-    <Tabs>
-      <Tabs.Screen
-        name='zoolix'
-        options={{
-          title: 'Zoolix',
+    <NativeTabs>
+      <NativeTabs.Trigger name='zoolix'>
+        <Icon
+          sf={{ default: 'pawprint', selected: 'pawprint.fill' }}
+        />
+        <Label>Zoolix</Label>
+      </NativeTabs.Trigger>
 
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'paw' : 'paw-outline'}
-              size={size}
-              color={color}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name='favorites'
-        options={{
-          title: 'Favorites',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'heart' : 'heart-outline'}
-              size={size}
-              color={color}
-            />
-          ),
-        }}
-      />
-    </Tabs>
+      <NativeTabs.Trigger name='favorites'>
+        <Icon
+          sf={{ default: 'heart', selected: 'heart.fill' }}
+        />
+        <Label>Favorites</Label>
+      </NativeTabs.Trigger>
+    </NativeTabs>
   )
 }
