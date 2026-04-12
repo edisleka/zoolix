@@ -1,0 +1,62 @@
+/** Pokédex-style type accents (chips, stat bars). */
+export const pokemonTypeColors: Record<string, string> = {
+  normal: '#A8A878',
+  fire: '#F08030',
+  water: '#6890F0',
+  electric: '#F8D030',
+  grass: '#78C850',
+  ice: '#98D8D8',
+  fighting: '#C03028',
+  poison: '#A040A0',
+  ground: '#E0C068',
+  flying: '#A890F0',
+  psychic: '#F85888',
+  bug: '#A8B820',
+  rock: '#B8A038',
+  ghost: '#705898',
+  dragon: '#7038F8',
+  dark: '#705848',
+  steel: '#B8B8D0',
+  fairy: '#EE99AC',
+}
+
+/** Soft hero backgrounds per primary type. */
+export const pokemonTypeSurfaces: Record<string, string> = {
+  normal: '#f4f4ee',
+  fire: '#fff4eb',
+  water: '#eef4ff',
+  electric: '#fffbeb',
+  grass: '#f0faf0',
+  ice: '#f0fafb',
+  fighting: '#fceeed',
+  poison: '#f7eef7',
+  ground: '#faf6eb',
+  flying: '#f4f1fd',
+  psychic: '#fff0f4',
+  bug: '#f6f7e8',
+  rock: '#f9f6e8',
+  ghost: '#f0edf6',
+  dragon: '#f1edff',
+  dark: '#f2eeeb',
+  steel: '#f4f4f7',
+  fairy: '#fdf2f5',
+}
+
+/** Zoolix Pokémon detail screen palette. */
+export const zoolixDetailTheme = {
+  screenBg: '#f8fafc',
+  heroFallback: '#f1f5f9',
+  ink: '#0f172a',
+  inkSecondary: '#1e293b',
+  slate: '#475569',
+  slateMuted: '#64748b',
+  border: '#e2e8f0',
+  card: '#ffffff',
+  onTypeChip: '#ffffff',
+  typeFallback: '#64748b',
+  activity: '#0f172a',
+  statTrack: '#e2e8f0',
+  hiddenBadgeBg: '#fef3c7',
+  hiddenBadgeFg: '#b45309',
+  cardShadow: '#0f172a',
+} as const

@@ -1,4 +1,9 @@
-import type { PokemonListItem, PokemonListResponse } from '../types/pokemon'
+import type {
+  PokemonDetail,
+  PokemonListItem,
+  PokemonListResponse,
+  PokemonSpecies,
+} from '../types/pokemon'
 
 export const BASE_URL = 'https://pokeapi.co/api/v2'
 export const SPRITE_URL =
@@ -22,4 +27,26 @@ export function getPokemonSpriteUrl(url: string): string {
     return ''
   }
   return `${SPRITE_URL}/${id}.png`
+}
+
+export async function fetchPokemonDetail(nameOrId: string): Promise<PokemonDetail> {
+  const encoded = encodeURIComponent(nameOrId.toLowerCase())
+  const response = await fetch(`${BASE_URL}/pokemon/${encoded}`)
+
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`)
+  }
+
+  return response.json() as Promise<PokemonDetail>
+}
+
+export async function fetchPokemonSpecies(nameOrId: string): Promise<PokemonSpecies> {
+  const encoded = encodeURIComponent(nameOrId.toLowerCase())
+  const response = await fetch(`${BASE_URL}/pokemon-species/${encoded}`)
+
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`)
+  }
+
+  return response.json() as Promise<PokemonSpecies>
 }
