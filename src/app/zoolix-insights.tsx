@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   ScrollView,
@@ -81,36 +81,57 @@ export default function ZoolixInsightsModal() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    if (!slug) {
+  useEffect(() => {
+    const controller = new AbortController()
+    let active = true
+
+    const run = async () => {
+      if (!slug) {
+        setPokemon(null)
+        setSpecies(null)
+        setError('Missing Pokémon.')
+        setLoading(false)
+        return
+      }
+
       setPokemon(null)
       setSpecies(null)
-      setError('Missing Pokémon.')
-      setLoading(false)
-      return
+      setLoading(true)
+      setError(null)
+      try {
+        const [detail, sp] = await Promise.all([
+          fetchPokemonDetail(slug, { signal: controller.signal }),
+          fetchPokemonSpecies(slug, { signal: controller.signal }),
+        ])
+        if (!active) {
+          return
+        }
+        setPokemon(detail)
+        setSpecies(sp)
+      } catch (err) {
+        if (!active || controller.signal.aborted) {
+          return
+        }
+        if (err instanceof Error && err.name === 'AbortError') {
+          return
+        }
+        setPokemon(null)
+        setSpecies(null)
+        setError(err instanceof Error ? err.message : 'Could not load insights.')
+      } finally {
+        if (active) {
+          setLoading(false)
+        }
+      }
     }
 
-    setLoading(true)
-    setError(null)
-    try {
-      const [detail, sp] = await Promise.all([
-        fetchPokemonDetail(slug),
-        fetchPokemonSpecies(slug),
-      ])
-      setPokemon(detail)
-      setSpecies(sp)
-    } catch (err) {
-      setPokemon(null)
-      setSpecies(null)
-      setError(err instanceof Error ? err.message : 'Could not load insights.')
-    } finally {
-      setLoading(false)
+    void run()
+
+    return () => {
+      active = false
+      controller.abort()
     }
   }, [slug])
-
-  useEffect(() => {
-    load()
-  }, [load])
 
   const primaryType = pokemon?.types.slice().sort((a, b) => a.slot - b.slot)[0]
     ?.type.name

@@ -29,9 +29,14 @@ export function getPokemonSpriteUrl(url: string): string {
   return `${SPRITE_URL}/${id}.png`
 }
 
-export async function fetchPokemonDetail(nameOrId: string): Promise<PokemonDetail> {
+export async function fetchPokemonDetail(
+  nameOrId: string,
+  options?: { signal?: AbortSignal },
+): Promise<PokemonDetail> {
   const encoded = encodeURIComponent(nameOrId.toLowerCase())
-  const response = await fetch(`${BASE_URL}/pokemon/${encoded}`)
+  const response = await fetch(`${BASE_URL}/pokemon/${encoded}`, {
+    signal: options?.signal,
+  })
 
   if (!response.ok) {
     throw new Error(`Request failed with status ${response.status}`)
@@ -40,9 +45,14 @@ export async function fetchPokemonDetail(nameOrId: string): Promise<PokemonDetai
   return response.json() as Promise<PokemonDetail>
 }
 
-export async function fetchPokemonSpecies(nameOrId: string): Promise<PokemonSpecies> {
+export async function fetchPokemonSpecies(
+  nameOrId: string,
+  options?: { signal?: AbortSignal },
+): Promise<PokemonSpecies> {
   const encoded = encodeURIComponent(nameOrId.toLowerCase())
-  const response = await fetch(`${BASE_URL}/pokemon-species/${encoded}`)
+  const response = await fetch(`${BASE_URL}/pokemon-species/${encoded}`, {
+    signal: options?.signal,
+  })
 
   if (!response.ok) {
     throw new Error(`Request failed with status ${response.status}`)

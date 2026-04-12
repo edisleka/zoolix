@@ -20,6 +20,35 @@ export const pokemonTypeColors: Record<string, string> = {
   fairy: '#EE99AC',
 }
 
+const CHIP_INK = '#0f172a'
+const CHIP_ON_LIGHT = '#ffffff'
+
+function relativeLuminance(hex: string): number {
+  const h = hex.replace('#', '')
+  if (h.length !== 6) {
+    return 0.5
+  }
+  const r = Number.parseInt(h.slice(0, 2), 16) / 255
+  const g = Number.parseInt(h.slice(2, 4), 16) / 255
+  const b = Number.parseInt(h.slice(4, 6), 16) / 255
+  const lin = (c: number) =>
+    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+  const R = lin(r)
+  const G = lin(g)
+  const B = lin(b)
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B
+}
+
+/** Readable label color on a type chip given its background hex from `pokemonTypeColors`. */
+export function getTypeChipForeground(backgroundHex: string): string {
+  return relativeLuminance(backgroundHex) > 0.55 ? CHIP_INK : CHIP_ON_LIGHT
+}
+
+export function getPokemonTypeChipForeground(typeName: string, fallbackHex: string): string {
+  const bg = pokemonTypeColors[typeName] ?? fallbackHex
+  return getTypeChipForeground(bg)
+}
+
 /** Soft hero backgrounds per primary type. */
 export const pokemonTypeSurfaces: Record<string, string> = {
   normal: '#f4f4ee',
@@ -52,7 +81,6 @@ export const zoolixDetailTheme = {
   slateMuted: '#64748b',
   border: '#e2e8f0',
   card: '#ffffff',
-  onTypeChip: '#ffffff',
   typeFallback: '#64748b',
   activity: '#0f172a',
   statTrack: '#e2e8f0',

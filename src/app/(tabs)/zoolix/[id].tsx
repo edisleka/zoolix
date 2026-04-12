@@ -1,7 +1,6 @@
 import { useNavigation } from '@react-navigation/native'
 import { router, useLocalSearchParams } from 'expo-router'
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -18,6 +17,7 @@ import {
 } from 'react-native'
 import { fetchPokemonDetail } from '../../../lib/pokeapi'
 import {
+  getPokemonTypeChipForeground,
   pokemonTypeColors,
   pokemonTypeSurfaces,
   zoolixDetailTheme,
@@ -39,6 +39,7 @@ export default function ZoolixDetailsScreen() {
   const [pokemon, setPokemon] = useState<PokemonDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [retryKey, setRetryKey] = useState(0)
 
   const primaryType = pokemon?.types.slice().sort((a, b) => a.slot - b.slot)[0]
     ?.type.name
@@ -47,30 +48,50 @@ export default function ZoolixDetailsScreen() {
     ? (pokemonTypeSurfaces[primaryType] ?? zoolixDetailTheme.heroFallback)
     : zoolixDetailTheme.heroFallback
 
-  const load = useCallback(async () => {
-    if (!slug) {
-      setPokemon(null)
-      setError('Missing Pokémon name or id.')
-      setLoading(false)
-      return
-    }
-
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await fetchPokemonDetail(slug)
-      setPokemon(data)
-    } catch (err) {
-      setPokemon(null)
-      setError(err instanceof Error ? err.message : 'Could not load Pokémon.')
-    } finally {
-      setLoading(false)
-    }
-  }, [slug])
-
   useEffect(() => {
-    load()
-  }, [load])
+    const controller = new AbortController()
+    let active = true
+
+    const run = async () => {
+      if (!slug) {
+        setPokemon(null)
+        setError('Missing Pokémon name or id.')
+        setLoading(false)
+        return
+      }
+
+      setPokemon(null)
+      setLoading(true)
+      setError(null)
+      try {
+        const data = await fetchPokemonDetail(slug, { signal: controller.signal })
+        if (!active) {
+          return
+        }
+        setPokemon(data)
+      } catch (err) {
+        if (!active || controller.signal.aborted) {
+          return
+        }
+        if (err instanceof Error && err.name === 'AbortError') {
+          return
+        }
+        setPokemon(null)
+        setError(err instanceof Error ? err.message : 'Could not load Pokémon.')
+      } finally {
+        if (active) {
+          setLoading(false)
+        }
+      }
+    }
+
+    void run()
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [slug, retryKey])
 
   useLayoutEffect(() => {
     if (pokemon) {
@@ -130,6 +151,16 @@ export default function ZoolixDetailsScreen() {
       <View style={styles.centered}>
         <Text style={styles.errorTitle}>Something went wrong</Text>
         <Text style={styles.muted}>{error ?? 'Unknown error'}</Text>
+        {slug ? (
+          <Pressable
+            style={styles.retryButton}
+            onPress={() => setRetryKey((k) => k + 1)}
+            accessibilityRole='button'
+            accessibilityLabel='Retry loading Pokémon'
+          >
+            <Text style={styles.retryLabel}>Try again</Text>
+          </Pressable>
+        ) : null}
       </View>
     )
   }
@@ -154,12 +185,13 @@ export default function ZoolixDetailsScreen() {
             .map(({ type }) => {
               const bg =
                 pokemonTypeColors[type.name] ?? zoolixDetailTheme.typeFallback
+              const fg = getPokemonTypeChipForeground(type.name, zoolixDetailTheme.typeFallback)
               return (
                 <View
                   key={type.name}
                   style={[styles.typeChip, { backgroundColor: bg }]}
                 >
-                  <Text style={styles.typeChipText}>
+                  <Text style={[styles.typeChipText, { color: fg }]}>
                     {formatLabel(type.name)}
                   </Text>
                 </View>
@@ -299,10 +331,21 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   typeChipText: {
-    color: zoolixDetailTheme.onTypeChip,
     fontWeight: '700',
     fontSize: 13,
     letterSpacing: 0.3,
+  },
+  retryButton: {
+    marginTop: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+    backgroundColor: zoolixDetailTheme.ink,
+  },
+  retryLabel: {
+    color: '#f8fafc',
+    fontSize: 16,
+    fontWeight: '700',
   },
   spriteFrame: {
     marginTop: 20,

@@ -1,6 +1,23 @@
 import type { PokemonDetail } from '../types/pokemon'
 
+const LABEL_OVERRIDES: Record<string, string> = {
+  'mr-mime': 'Mr. Mime',
+  'mime-jr': 'Mime Jr.',
+  'type-null': 'Type: Null',
+  'ho-oh': 'Ho-Oh',
+  'porygon-z': 'Porygon-Z',
+  'nidoran-f': 'Nidoran♀',
+  'nidoran-m': 'Nidoran♂',
+  'nidoran-female': 'Nidoran♀',
+  'nidoran-male': 'Nidoran♂',
+}
+
 export function formatLabel(name: string): string {
+  const key = name.toLowerCase()
+  const special = LABEL_OVERRIDES[key]
+  if (special) {
+    return special
+  }
   return name
     .split('-')
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
