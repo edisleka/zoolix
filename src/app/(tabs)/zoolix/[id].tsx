@@ -1,6 +1,8 @@
-import { useNavigation } from '@react-navigation/native'
+import { Ionicons } from '@expo/vector-icons'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { router, useLocalSearchParams } from 'expo-router'
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -15,6 +17,7 @@ import {
   Text,
   View,
 } from 'react-native'
+import { isFavorite, toggleFavorite } from '../../../lib/favoritesStorage'
 import { fetchPokemonDetail } from '../../../lib/pokeapi'
 import {
   getPokemonTypeChipForeground,
@@ -40,6 +43,7 @@ export default function ZoolixDetailsScreen() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [retryKey, setRetryKey] = useState(0)
+  const [isFav, setIsFav] = useState(false)
 
   const primaryType = pokemon?.types.slice().sort((a, b) => a.slot - b.slot)[0]
     ?.type.name
@@ -92,6 +96,41 @@ export default function ZoolixDetailsScreen() {
       controller.abort()
     }
   }, [slug, retryKey])
+
+  useEffect(() => {
+    if (!pokemon) {
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      const v = await isFavorite(pokemon.name)
+      if (!cancelled) {
+        setIsFav(v)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [pokemon])
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!pokemon) {
+        return
+      }
+      void (async () => {
+        setIsFav(await isFavorite(pokemon.name))
+      })()
+    }, [pokemon]),
+  )
+
+  const onToggleFavorite = useCallback(async () => {
+    if (!pokemon) {
+      return
+    }
+    const next = await toggleFavorite({ name: pokemon.name, id: pokemon.id })
+    setIsFav(next)
+  }, [pokemon])
 
   useLayoutEffect(() => {
     if (pokemon) {
@@ -174,10 +213,26 @@ export default function ZoolixDetailsScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={[styles.hero, { backgroundColor: heroTint }]}>
-        <Text style={styles.dexNumber}>
-          #{String(pokemon.id).padStart(4, '0')}
-        </Text>
-        <Text style={styles.displayName}>{formatLabel(pokemon.name)}</Text>
+        <View style={styles.heroTopRow}>
+          <View style={styles.heroTitles}>
+            <Text style={styles.dexNumber}>
+              #{String(pokemon.id).padStart(4, '0')}
+            </Text>
+            <Text style={styles.displayName}>{formatLabel(pokemon.name)}</Text>
+          </View>
+          <Pressable
+            style={styles.favoriteCard}
+            onPress={() => void onToggleFavorite()}
+            accessibilityLabel={isFav ? 'Remove from favorites' : 'Add to favorites'}
+            accessibilityRole='button'
+          >
+            <Ionicons
+              name={isFav ? 'star' : 'star-outline'}
+              size={26}
+              color='#ca8a04'
+            />
+          </Pressable>
+        </View>
         <View style={styles.typeRow}>
           {pokemon.types
             .slice()
@@ -305,6 +360,29 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  heroTitles: {
+    flex: 1,
+    minWidth: 0,
+  },
+  favoriteCard: {
+    backgroundColor: zoolixDetailTheme.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: zoolixDetailTheme.border,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    shadowColor: zoolixDetailTheme.cardShadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   dexNumber: {
     fontSize: 14,

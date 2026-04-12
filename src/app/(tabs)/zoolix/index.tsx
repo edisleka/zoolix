@@ -1,5 +1,7 @@
+import { Ionicons } from '@expo/vector-icons'
+import { useFocusEffect } from '@react-navigation/native'
 import { useRouter } from 'expo-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
@@ -11,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { getFavorites } from '../../../lib/favoritesStorage'
 import {
   fetchPokemonList,
   getPokemonSpriteUrl,
@@ -28,6 +31,22 @@ export default function ZoolixScreen() {
   const [error, setError] = useState<string | null>(null)
   const [searchInput, setSearchInput] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [favouriteNames, setFavouriteNames] = useState<Set<string>>(() => new Set())
+
+  const refreshFavourites = useCallback(async () => {
+    try {
+      const list = await getFavorites()
+      setFavouriteNames(new Set(list.map((x) => x.name.toLowerCase())))
+    } catch {
+      setFavouriteNames(new Set())
+    }
+  }, [])
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshFavourites()
+    }, [refreshFavourites]),
+  )
 
   useEffect(() => {
     let isMounted = true
@@ -133,26 +152,39 @@ export default function ZoolixScreen() {
           <Text style={styles.emptySubtitle}>Try a different spelling or clear the search.</Text>
         </Pressable>
       }
-      renderItem={({ item }) => (
-        <Pressable
-          style={styles.row}
-          onPress={() => {
-            Keyboard.dismiss()
-            router.push({
-              pathname: '/zoolix/[id]',
-              params: { id: item.name },
-            })
-          }}
-        >
-          <Image
-            source={{
-              uri: getPokemonSpriteUrl(item.url),
+      renderItem={({ item }) => {
+        const isFavourite = favouriteNames.has(item.name.toLowerCase())
+        return (
+          <Pressable
+            style={[styles.row, isFavourite && styles.rowFavourite]}
+            onPress={() => {
+              Keyboard.dismiss()
+              router.push({
+                pathname: '/zoolix/[id]',
+                params: { id: item.name },
+              })
             }}
-            style={styles.image}
-          />
-          <Text style={styles.rowText}>{formatLabel(item.name)}</Text>
-        </Pressable>
-      )}
+            accessibilityLabel={
+              isFavourite
+                ? `${formatLabel(item.name)}, favorite`
+                : formatLabel(item.name)
+            }
+          >
+            <Image
+              source={{
+                uri: getPokemonSpriteUrl(item.url),
+              }}
+              style={styles.image}
+            />
+            <Text style={styles.rowText}>{formatLabel(item.name)}</Text>
+            {isFavourite ? (
+              <View style={styles.starBadge} accessibilityElementsHidden>
+                <Ionicons name='star' size={20} color='#d97706' />
+              </View>
+            ) : null}
+          </Pressable>
+        )
+      }}
     />
   )
 }
@@ -216,9 +248,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     backgroundColor: '#fff',
   },
+  rowFavourite: {
+    borderColor: 'rgba(245, 158, 11, 0.75)',
+    backgroundColor: '#fffbeb',
+    shadowColor: '#f59e0b',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 10,
+    elevation: 5,
+  },
   rowText: {
+    flex: 1,
     fontSize: 16,
     color: '#0f172a',
+  },
+  starBadge: {
+    padding: 2,
+    shadowColor: '#fbbf24',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.9,
+    shadowRadius: 6,
   },
   image: {
     width: 48,
