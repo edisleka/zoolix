@@ -46,10 +46,11 @@ export default function ZoolixDetailModalScreen() {
         ]}
         pointerEvents='box-none'
       >
-        <Animated.View
-          entering={SlideInDown.springify().damping(19).stiffness(210)}
-          style={styles.sheet}
-        >
+        <View style={styles.sheetShadow}>
+          <Animated.View
+            entering={SlideInDown.springify().damping(19).stiffness(210)}
+            style={styles.sheetInner}
+          >
           <Animated.View entering={FadeIn.duration(320).delay(40)} style={styles.toolbar}>
             <Pressable
               onPress={() => router.back()}
@@ -81,7 +82,8 @@ export default function ZoolixDetailModalScreen() {
               scrollContentContainerStyle={styles.modalScrollContent}
             />
           </View>
-        </Animated.View>
+          </Animated.View>
+        </View>
       </View>
     </View>
   )
@@ -99,19 +101,24 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
   },
-  sheet: {
+  sheetShadow: {
     flex: 1,
     maxHeight: '92%',
     borderRadius: 20,
-    overflow: 'hidden',
-    backgroundColor: zoolixDetailTheme.screenBg,
-    borderWidth: 1,
-    borderColor: zoolixDetailTheme.border,
+    backgroundColor: 'transparent',
     shadowColor: zoolixDetailTheme.cardShadow,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.2,
     shadowRadius: 24,
     elevation: 12,
+  },
+  sheetInner: {
+    flex: 1,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: zoolixDetailTheme.screenBg,
+    borderWidth: 1,
+    borderColor: zoolixDetailTheme.border,
   },
   toolbar: {
     flexDirection: 'row',

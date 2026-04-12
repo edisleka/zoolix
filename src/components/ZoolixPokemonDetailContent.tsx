@@ -6,6 +6,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import {
@@ -69,6 +70,7 @@ export function ZoolixPokemonDetailContent({
   const [error, setError] = useState<string | null>(null)
   const [retryKey, setRetryKey] = useState(0)
   const [isFav, setIsFav] = useState(false)
+  const favReadSeqRef = useRef(0)
 
   const primaryType = pokemon?.types.slice().sort((a, b) => a.slot - b.slot)[0]
     ?.type.name
@@ -126,16 +128,18 @@ export function ZoolixPokemonDetailContent({
     if (!pokemon) {
       return
     }
-    let cancelled = false
+    const seq = ++favReadSeqRef.current
     void (async () => {
-      const v = await isFavorite(pokemon.name)
-      if (!cancelled) {
+      try {
+        const v = await isFavorite(pokemon.name)
+        if (favReadSeqRef.current !== seq) {
+          return
+        }
         setIsFav(v)
+      } catch (e) {
+        console.error('[ZoolixPokemonDetailContent] isFavorite failed', e)
       }
     })()
-    return () => {
-      cancelled = true
-    }
   }, [pokemon])
 
   useFocusEffect(
@@ -143,8 +147,17 @@ export function ZoolixPokemonDetailContent({
       if (!pokemon) {
         return
       }
+      const seq = ++favReadSeqRef.current
       void (async () => {
-        setIsFav(await isFavorite(pokemon.name))
+        try {
+          const v = await isFavorite(pokemon.name)
+          if (favReadSeqRef.current !== seq) {
+            return
+          }
+          setIsFav(v)
+        } catch (e) {
+          console.error('[ZoolixPokemonDetailContent] isFavorite (focus) failed', e)
+        }
       })()
     }, [pokemon]),
   )
@@ -153,8 +166,18 @@ export function ZoolixPokemonDetailContent({
     if (!pokemon) {
       return
     }
-    const next = await toggleFavorite({ name: pokemon.name, id: pokemon.id })
-    setIsFav(next)
+    try {
+      const next = await toggleFavorite({ name: pokemon.name, id: pokemon.id })
+      setIsFav(next)
+    } catch (e) {
+      console.error('[ZoolixPokemonDetailContent] toggleFavorite failed', e)
+      try {
+        const v = await isFavorite(pokemon.name)
+        setIsFav(v)
+      } catch (readErr) {
+        console.error('[ZoolixPokemonDetailContent] isFavorite reconcile failed', readErr)
+      }
+    }
   }, [pokemon])
 
   useLayoutEffect(() => {

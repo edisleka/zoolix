@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   RefreshControl,
   StyleSheet,
@@ -27,8 +28,13 @@ export default function FavoritesScreen() {
   const [refreshing, setRefreshing] = useState(false)
 
   const loadFavorites = useCallback(async () => {
-    const list = await getFavorites()
-    setItems(list)
+    try {
+      const list = await getFavorites()
+      setItems(list)
+    } catch (e) {
+      console.error('[Favorites] getFavorites failed', e)
+      setItems([])
+    }
   }, [])
 
   const refresh = useCallback(async () => {
@@ -56,8 +62,16 @@ export default function FavoritesScreen() {
   )
 
   const onRemove = async (name: string) => {
-    await removeFavorite(name)
-    setItems((prev) => prev.filter((x) => x.name !== name.toLowerCase()))
+    try {
+      await removeFavorite(name)
+      setItems((prev) => prev.filter((x) => x.name !== name.toLowerCase()))
+    } catch (e) {
+      console.error('[Favorites] removeFavorite failed', e)
+      Alert.alert(
+        'Could not remove',
+        'Something went wrong while updating your favorites. Please try again.',
+      )
+    }
   }
 
   const listEmpty = !loading && items.length === 0
