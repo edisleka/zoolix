@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
@@ -22,6 +22,8 @@ export default function ZoolixScreen() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
+  const isLoadingMoreRef = useRef(false)
 
   useEffect(() => {
     let isMounted = true
@@ -51,20 +53,26 @@ export default function ZoolixScreen() {
   }, [PAGE_SIZE])
 
   const loadMorePokemons = async () => {
-    if (loadingMore || loading || error) {
+    if (isLoadingMoreRef.current || loadingMore || loading || error) {
       return
     }
 
+    isLoadingMoreRef.current = true
     setLoadingMore(true)
+    setLoadMoreError(null)
     try {
       const nextBatch = await fetchPokemonList(PAGE_SIZE, pokemons.length)
       if (nextBatch.length > 0) {
         setPokemons((prev) => [...prev, ...nextBatch])
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch Pokemon')
+      setLoadMoreError(
+        err instanceof Error ? err.message : 'Failed to load more Pokemon',
+      )
+    } finally {
+      isLoadingMoreRef.current = false
+      setLoadingMore(false)
     }
-    setLoadingMore(false)
   }
 
   if (loading) {
@@ -96,6 +104,13 @@ export default function ZoolixScreen() {
         loadingMore ? (
           <View style={styles.footerLoader}>
             <ActivityIndicator />
+          </View>
+        ) : loadMoreError ? (
+          <View style={styles.footerMessage}>
+            <Text style={styles.footerErrorText}>{loadMoreError}</Text>
+            <Pressable onPress={() => setLoadMoreError(null)}>
+              <Text style={styles.footerDismiss}>Dismiss</Text>
+            </Pressable>
           </View>
         ) : null
       }
@@ -135,6 +150,21 @@ const styles = StyleSheet.create({
   },
   footerLoader: {
     paddingVertical: 12,
+  },
+  footerMessage: {
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    gap: 8,
+    alignItems: 'center',
+  },
+  footerErrorText: {
+    color: '#b00020',
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  footerDismiss: {
+    fontSize: 14,
+    color: '#1565c0',
   },
   row: {
     flexDirection: 'row',

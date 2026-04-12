@@ -6,7 +6,7 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name='zoolix'>
         <Icon
           sf={{ default: 'list.bullet', selected: 'list.bullet.rectangle.fill' }}
-          drawable='ic_menu_compass'
+          drawable='ic_menu_sort_by_size'
         />
         <Label>Zoolix</Label>
       </NativeTabs.Trigger>
@@ -14,7 +14,7 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name='favorites'>
         <Icon
           sf={{ default: 'star', selected: 'star.fill' }}
-          drawable='ic_menu_agenda'
+          drawable='star_big_off'
         />
         <Label>Favorites</Label>
       </NativeTabs.Trigger>

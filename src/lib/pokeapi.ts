@@ -18,5 +18,8 @@ export async function fetchPokemonList(limit = 30, offset = 0): Promise<PokemonL
 export function getPokemonSpriteUrl(url: string): string {
   const parts = url.split('/').filter(Boolean)
   const id = parts[parts.length - 1] ?? ''
+  if (!id) {
+    return ''
+  }
   return `${SPRITE_URL}/${id}.png`
 }
