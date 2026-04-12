@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
   Image,
+  Keyboard,
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native'
 import {
@@ -14,25 +16,27 @@ import {
   getPokemonSpriteUrl,
 } from '../../../lib/pokeapi'
 import type { PokemonListItem } from '../../../types/pokemon'
+import { formatLabel } from '../../../utils/pokemonDisplay'
+
+const LIST_LIMIT = 150
+const SEARCH_DEBOUNCE_MS = 300
 
 export default function ZoolixScreen() {
-  const PAGE_SIZE = 30
   const router = useRouter()
-  const [pokemons, setPokemons] = useState<PokemonListItem[]>([])
+  const [catalog, setCatalog] = useState<PokemonListItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
-  const isLoadingMoreRef = useRef(false)
+  const [searchInput, setSearchInput] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
 
   useEffect(() => {
     let isMounted = true
 
     const loadPokemons = async () => {
       try {
-        const initialPokemons = await fetchPokemonList(PAGE_SIZE, 0)
+        const items = await fetchPokemonList(LIST_LIMIT, 0)
         if (isMounted) {
-          setPokemons(initialPokemons)
+          setCatalog(items)
         }
       } catch (err) {
         if (isMounted) {
@@ -50,30 +54,22 @@ export default function ZoolixScreen() {
     return () => {
       isMounted = false
     }
-  }, [PAGE_SIZE])
+  }, [])
 
-  const loadMorePokemons = async () => {
-    if (isLoadingMoreRef.current || loadingMore || loading || error) {
-      return
-    }
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setDebouncedQuery(searchInput)
+    }, SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(id)
+  }, [searchInput])
 
-    isLoadingMoreRef.current = true
-    setLoadingMore(true)
-    setLoadMoreError(null)
-    try {
-      const nextBatch = await fetchPokemonList(PAGE_SIZE, pokemons.length)
-      if (nextBatch.length > 0) {
-        setPokemons((prev) => [...prev, ...nextBatch])
-      }
-    } catch (err) {
-      setLoadMoreError(
-        err instanceof Error ? err.message : 'Failed to load more Pokemon',
-      )
-    } finally {
-      isLoadingMoreRef.current = false
-      setLoadingMore(false)
+  const filtered = useMemo(() => {
+    const q = debouncedQuery.trim().toLowerCase()
+    if (!q) {
+      return catalog
     }
-  }
+    return catalog.filter((p) => p.name.includes(q))
+  }, [catalog, debouncedQuery])
 
   if (loading) {
     return (
@@ -95,34 +91,58 @@ export default function ZoolixScreen() {
 
   return (
     <FlatList
-      data={pokemons}
+      data={filtered}
       keyExtractor={(item) => item.name}
       contentContainerStyle={styles.listContent}
-      onEndReached={loadMorePokemons}
-      onEndReachedThreshold={0.4}
-      ListFooterComponent={
-        loadingMore ? (
-          <View style={styles.footerLoader}>
-            <ActivityIndicator />
-          </View>
-        ) : loadMoreError ? (
-          <View style={styles.footerMessage}>
-            <Text style={styles.footerErrorText}>{loadMoreError}</Text>
-            <Pressable onPress={() => setLoadMoreError(null)}>
-              <Text style={styles.footerDismiss}>Dismiss</Text>
-            </Pressable>
-          </View>
-        ) : null
+      keyboardShouldPersistTaps='handled'
+      keyboardDismissMode='on-drag'
+      onScrollBeginDrag={() => Keyboard.dismiss()}
+      ListHeaderComponent={
+        <View style={styles.searchBlock}>
+          <TextInput
+            value={searchInput}
+            onChangeText={setSearchInput}
+            placeholder='Search in first 150…'
+            placeholderTextColor='#94a3b8'
+            autoCapitalize='none'
+            autoCorrect={false}
+            clearButtonMode='while-editing'
+            style={styles.searchInput}
+            accessibilityLabel='Search Pokémon by name'
+          />
+          <Pressable
+            onPress={() => Keyboard.dismiss()}
+            hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
+            accessibilityRole='button'
+            accessibilityLabel='Dismiss keyboard'
+          >
+            <Text style={styles.searchHint}>
+              {filtered.length} of {catalog.length} shown
+            </Text>
+          </Pressable>
+        </View>
+      }
+      ListEmptyComponent={
+        <Pressable
+          style={styles.empty}
+          onPress={() => Keyboard.dismiss()}
+          accessibilityRole='button'
+          accessibilityLabel='Dismiss keyboard'
+        >
+          <Text style={styles.emptyTitle}>No matches</Text>
+          <Text style={styles.emptySubtitle}>Try a different spelling or clear the search.</Text>
+        </Pressable>
       }
       renderItem={({ item }) => (
         <Pressable
           style={styles.row}
-          onPress={() =>
+          onPress={() => {
+            Keyboard.dismiss()
             router.push({
               pathname: '/zoolix/[id]',
               params: { id: item.name },
             })
-          }
+          }}
         >
           <Image
             source={{
@@ -130,7 +150,7 @@ export default function ZoolixScreen() {
             }}
             style={styles.image}
           />
-          <Text style={styles.rowText}>{item.name}</Text>
+          <Text style={styles.rowText}>{formatLabel(item.name)}</Text>
         </Pressable>
       )}
     />
@@ -146,25 +166,44 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 12,
+    paddingTop: 8,
     gap: 8,
+    flexGrow: 1,
   },
-  footerLoader: {
-    paddingVertical: 12,
+  searchBlock: {
+    marginBottom: 12,
+    gap: 6,
   },
-  footerMessage: {
+  searchInput: {
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 10,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    paddingHorizontal: 8,
-    gap: 8,
+    fontSize: 16,
+    backgroundColor: '#fff',
+    color: '#0f172a',
+  },
+  searchHint: {
+    fontSize: 12,
+    color: '#64748b',
+    paddingHorizontal: 4,
+  },
+  empty: {
+    paddingVertical: 32,
+    paddingHorizontal: 16,
     alignItems: 'center',
+    gap: 6,
   },
-  footerErrorText: {
-    color: '#b00020',
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  emptySubtitle: {
     fontSize: 14,
+    color: '#64748b',
     textAlign: 'center',
-  },
-  footerDismiss: {
-    fontSize: 14,
-    color: '#1565c0',
   },
   row: {
     flexDirection: 'row',
@@ -178,8 +217,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   rowText: {
-    textTransform: 'capitalize',
     fontSize: 16,
+    color: '#0f172a',
   },
   image: {
     width: 48,
