@@ -12,6 +12,15 @@ export default function RootLayout() {
     <Stack>
       <Stack.Screen name='(tabs)' options={{ headerShown: false }} />
       <Stack.Screen
+        name='zoolix-detail-modal'
+        options={{
+          headerShown: false,
+          presentation: 'transparentModal',
+          animation: 'fade',
+          contentStyle: { backgroundColor: 'transparent' },
+        }}
+      />
+      <Stack.Screen
         name='zoolix-insights'
         options={{
           headerShown: false,
