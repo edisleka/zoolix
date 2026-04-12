@@ -1,11 +1,9 @@
-import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect } from '@react-navigation/native'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Keyboard,
   Pressable,
   StyleSheet,
@@ -13,11 +11,9 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { ZoolixListItem } from '../../../components/ZoolixListItem'
 import { getFavorites } from '../../../lib/favoritesStorage'
-import {
-  fetchPokemonList,
-  getPokemonSpriteUrl,
-} from '../../../lib/pokeapi'
+import { fetchPokemonList } from '../../../lib/pokeapi'
 import type { PokemonListItem } from '../../../types/pokemon'
 import { formatLabel } from '../../../utils/pokemonDisplay'
 
@@ -155,8 +151,9 @@ export default function ZoolixScreen() {
       renderItem={({ item }) => {
         const isFavourite = favouriteNames.has(item.name.toLowerCase())
         return (
-          <Pressable
-            style={[styles.row, isFavourite && styles.rowFavourite]}
+          <ZoolixListItem
+            item={item}
+            isFavourite={isFavourite}
             onPress={() => {
               Keyboard.dismiss()
               router.push({
@@ -164,25 +161,7 @@ export default function ZoolixScreen() {
                 params: { id: item.name },
               })
             }}
-            accessibilityLabel={
-              isFavourite
-                ? `${formatLabel(item.name)}, favorite`
-                : formatLabel(item.name)
-            }
-          >
-            <Image
-              source={{
-                uri: getPokemonSpriteUrl(item.url),
-              }}
-              style={styles.image}
-            />
-            <Text style={styles.rowText}>{formatLabel(item.name)}</Text>
-            {isFavourite ? (
-              <View style={styles.starBadge} accessibilityElementsHidden>
-                <Ionicons name='star' size={20} color='#d97706' />
-              </View>
-            ) : null}
-          </Pressable>
+          />
         )
       }}
     />
@@ -236,41 +215,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#64748b',
     textAlign: 'center',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    backgroundColor: '#fff',
-  },
-  rowFavourite: {
-    borderColor: 'rgba(245, 158, 11, 0.75)',
-    backgroundColor: '#fffbeb',
-    shadowColor: '#f59e0b',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-  rowText: {
-    flex: 1,
-    fontSize: 16,
-    color: '#0f172a',
-  },
-  starBadge: {
-    padding: 2,
-    shadowColor: '#fbbf24',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius: 6,
-  },
-  image: {
-    width: 48,
-    height: 48,
   },
 })

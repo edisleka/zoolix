@@ -11,7 +11,13 @@ export default function FavoritesStackLayout() {
         contentStyle: { backgroundColor: '#f8fafc' },
       }}
     >
-      <Stack.Screen name='index' options={{ title: 'Favorites' }} />
+      <Stack.Screen
+        name='index'
+        options={{
+          title: 'Favorites',
+          headerShown: false,
+        }}
+      />
     </Stack>
   )
 }
