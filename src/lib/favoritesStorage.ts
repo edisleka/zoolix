@@ -16,25 +16,43 @@ type NativeAsyncStorage = {
 const memoryFallback = new Map<string, string>()
 let useMemoryOnly = false
 
+/** Serializes add/remove/toggle so concurrent read-modify-write cannot interleave. */
+let mutationTail: Promise<void> = Promise.resolve()
+
+async function withMutationLock<T>(fn: () => Promise<T>): Promise<T> {
+  const previous = mutationTail
+  let release!: () => void
+  mutationTail = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await previous
+  try {
+    return await fn()
+  } finally {
+    release()
+  }
+}
+
 function getWebItem(key: string): string | null {
   if (typeof globalThis.localStorage === 'undefined') {
-    return null
+    return memoryFallback.get(key) ?? null
   }
   try {
-    return globalThis.localStorage.getItem(key)
+    return globalThis.localStorage.getItem(key) ?? memoryFallback.get(key) ?? null
   } catch {
-    return null
+    return memoryFallback.get(key) ?? null
   }
 }
 
 function setWebItem(key: string, value: string): void {
   if (typeof globalThis.localStorage === 'undefined') {
+    memoryFallback.set(key, value)
     return
   }
   try {
     globalThis.localStorage.setItem(key, value)
   } catch {
-    /* ignore */
+    memoryFallback.set(key, value)
   }
 }
 
@@ -128,29 +146,35 @@ export async function isFavorite(name: string): Promise<boolean> {
 }
 
 export async function addFavorite(entry: FavoriteEntry): Promise<void> {
-  const key = entry.name.toLowerCase()
-  const list = await readList()
-  const next = list.filter((x) => x.name !== key)
-  next.unshift({ name: key, id: entry.id })
-  await writeList(next)
+  return withMutationLock(async () => {
+    const key = entry.name.toLowerCase()
+    const list = await readList()
+    const next = list.filter((x) => x.name !== key)
+    next.unshift({ name: key, id: entry.id })
+    await writeList(next)
+  })
 }
 
 export async function removeFavorite(name: string): Promise<void> {
-  const key = name.toLowerCase()
-  const list = await readList()
-  await writeList(list.filter((x) => x.name !== key))
+  return withMutationLock(async () => {
+    const key = name.toLowerCase()
+    const list = await readList()
+    await writeList(list.filter((x) => x.name !== key))
+  })
 }
 
 export async function toggleFavorite(entry: FavoriteEntry): Promise<boolean> {
-  const key = entry.name.toLowerCase()
-  const list = await readList()
-  const exists = list.some((x) => x.name === key)
-  if (exists) {
-    await writeList(list.filter((x) => x.name !== key))
-    return false
-  }
-  const next = list.filter((x) => x.name !== key)
-  next.unshift({ name: key, id: entry.id })
-  await writeList(next)
-  return true
+  return withMutationLock(async () => {
+    const key = entry.name.toLowerCase()
+    const list = await readList()
+    const exists = list.some((x) => x.name === key)
+    if (exists) {
+      await writeList(list.filter((x) => x.name !== key))
+      return false
+    }
+    const next = list.filter((x) => x.name !== key)
+    next.unshift({ name: key, id: entry.id })
+    await writeList(next)
+    return true
+  })
 }

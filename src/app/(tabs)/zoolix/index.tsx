@@ -87,7 +87,7 @@ export default function ZoolixScreen() {
     if (!q) {
       return catalog
     }
-    return catalog.filter((p) => p.name.includes(q))
+    return catalog.filter((p) => formatLabel(p.name).toLowerCase().includes(q))
   }, [catalog, debouncedQuery])
 
   if (loading) {
