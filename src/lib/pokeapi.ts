@@ -29,6 +29,10 @@ export function getPokemonSpriteUrl(url: string): string {
   return `${SPRITE_URL}/${id}.png`
 }
 
+export function getPokemonSpriteUrlById(id: number): string {
+  return `${SPRITE_URL}/${id}.png`
+}
+
 export async function fetchPokemonDetail(
   nameOrId: string,
   options?: { signal?: AbortSignal },
